@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ThinkParenting — Project Tracker</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --coral:       #D85A30;
+    --coral-light: #FAECE7;
+    --coral-mid:   #F0997B;
+    --blue:        #378ADD;
+    --blue-light:  #E6F1FB;
+    --blue-mid:    #85B7EB;
+    --navy:        #0C447C;
+    --green:       #2D6A4F;
+    --green-light: #D8F3DC;
+    --amber:       #BA7517;
+    --amber-light: #FFF3CD;
+    --gray:        #6B7280;
+    --gray-light:  #F3F4F6;
+    --gray-border: #E5E7EB;
+    --dark:        #1F2937;
+    --white:       #FFFFFF;
+    --bg:          #F9FAFB;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--dark);
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--coral);
+    padding: 28px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .logo-mark {
+    width: 44px; height: 44px;
+    background: white;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; font-weight: 900; color: var(--coral);
+    font-family: Georgia, serif;
+    letter-spacing: -2px;
+  }
+  .header-title { color: white; font-size: 22px; font-weight: 700; }
+  .header-sub { color: rgba(255,255,255,0.8); font-size: 13px; margin-top: 2px; }
+  .header-right { text-align: right; }
+  .last-updated { color: rgba(255,255,255,0.7); font-size: 12px; }
+  .version-badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.2);
+    color: white;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    margin-top: 4px;
+  }
+
+  /* OVERALL PROGRESS */
+  .overall-section {
+    background: white;
+    border-bottom: 1px solid var(--gray-border);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .overall-pct { font-size: 48px; font-weight: 700; color: var(--blue); line-height: 1; }
+  .overall-right { flex: 1; min-width: 200px; }
+  .overall-label { font-size: 14px; font-weight: 600; color: var(--dark); margin-bottom: 8px; }
+  .progress-track {
+    background: var(--gray-border);
+    border-radius: 6px;
+    height: 10px;
+    overflow: hidden;
+    margin-bottom: 6px;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--blue), var(--blue-mid));
+    transition: width 0.8s ease;
+  }
+  .progress-sub { font-size: 12px; color: var(--gray); }
+  .stat-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+  .stat-pill {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px; font-weight: 500;
+  }
+  .stat-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* MAIN CONTENT */
+  .main { padding: 24px 32px; max-width: 1100px; margin: 0 auto; }
+
+  /* STAGE CARD */
+  .stage-card {
+    background: white;
+    border-radius: 12px;
+    border: 1px solid var(--gray-border);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .stage-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 20px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s;
+  }
+  .stage-header:hover { background: var(--bg); }
+  .stage-num {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .stage-info { flex: 1; }
+  .stage-title { font-size: 15px; font-weight: 600; color: var(--dark); }
+  .stage-sub { font-size: 12px; color: var(--gray); margin-top: 2px; }
+  .stage-right { display: flex; align-items: center; gap: 10px; }
+  .stage-progress-mini { font-size: 12px; color: var(--gray); }
+  .stage-status-badge {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .chevron {
+    color: var(--gray);
+    transition: transform 0.2s;
+    font-size: 16px;
+  }
+  .chevron.open { transform: rotate(180deg); }
+
+  /* STAGE BODY */
+  .stage-body { border-top: 1px solid var(--gray-border); display: none; }
+  .stage-body.open { display: block; }
+
+  /* TASK TABLE */
+  .task-table { width: 100%; border-collapse: collapse; }
+  .task-table th {
+    background: var(--bg);
+    padding: 10px 20px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--gray);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--gray-border);
+  }
+  .task-row {
+    border-bottom: 1px solid var(--gray-border);
+    transition: background 0.1s;
+  }
+  .task-row:last-child { border-bottom: none; }
+  .task-row:hover { background: var(--bg); }
+  .task-row td { padding: 12px 20px; vertical-align: middle; }
+  .task-icon { font-size: 16px; text-align: center; width: 40px; }
+  .task-name { font-size: 13px; font-weight: 500; color: var(--dark); }
+  .task-desc { font-size: 11px; color: var(--gray); margin-top: 2px; }
+  .task-assignee {
+    font-size: 11px;
+    color: var(--navy);
+    background: var(--blue-light);
+    padding: 3px 8px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .task-assignee.unassigned { color: var(--gray); background: var(--gray-light); }
+
+  /* STATUS BADGES */
+  .status {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .status-done     { background: var(--green-light); color: var(--green); }
+  .status-ongoing  { background: var(--blue-light);  color: var(--navy); }
+  .status-next     { background: var(--amber-light); color: var(--amber); }
+  .status-later    { background: var(--gray-light);  color: var(--gray); }
+  .status-blocked  { background: #FEE2E2; color: #991B1B; }
+
+  /* PRIORITY */
+  .priority {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 4px;
+  }
+  .p-high   { background: var(--coral); }
+  .p-med    { background: var(--amber); }
+  .p-low    { background: var(--gray); }
+
+  /* NEXT ACTIONS */
+  .next-section {
+    background: var(--blue-light);
+    border: 2px solid var(--blue);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-top: 8px;
+    margin-bottom: 24px;
+  }
+  .next-section h3 { font-size: 14px; font-weight: 700; color: var(--navy); margin-bottom: 12px; }
+  .next-list { display: flex; flex-direction: column; gap: 8px; }
+  .next-item {
+    display: flex; align-items: center; gap: 10px;
+    background: white;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--gray-border);
+  }
+  .next-num {
+    width: 24px; height: 24px;
+    background: var(--coral);
+    color: white;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .next-text { font-size: 13px; color: var(--dark); flex: 1; }
+  .next-tag {
+    font-size: 10px; font-weight: 600;
+    padding: 2px 8px; border-radius: 10px;
+    background: var(--coral-light); color: var(--coral);
+  }
+
+  /* TEAM LEGEND */
+  .team-section {
+    background: white;
+    border: 1px solid var(--gray-border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 24px;
+  }
+  .team-section h3 { font-size: 14px; font-weight: 700; color: var(--dark); margin-bottom: 12px; }
+  .team-grid { display: flex; gap: 12px; flex-wrap: wrap; }
+  .team-member {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--gray-border);
+    font-size: 12px;
+  }
+  .team-avatar {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: white;
+  }
+  .team-name { font-weight: 500; color: var(--dark); }
+  .team-role { font-size: 11px; color: var(--gray); }
+
+  /* FOOTER */
+  .footer {
+    text-align: center;
+    padding: 20px;
+    font-size: 12px;
+    color: var(--gray);
+    border-top: 1px solid var(--gray-border);
+    background: white;
+    margin-top: 24px;
+  }
+  .footer strong { color: var(--coral); }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    .header { padding: 20px 16px; }
+    .overall-section { padding: 16px; }
+    .main { padding: 16px; }
+    .task-table th:nth-child(4),
+    .task-table td:nth-child(4) { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="logo-mark">,</div>
+    <div>
+      <div class="header-title">ThinkParenting.id</div>
+      <div class="header-sub">Project Tracker — Internal Team</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="last-updated">Last updated: April 2025</div>
+    <div class="version-badge">v1.0 — Stage 4 On-going</div>
+  </div>
+</div>
+
+<!-- OVERALL PROGRESS -->
+<div class="overall-section">
+  <div class="overall-pct">65%</div>
+  <div class="overall-right">
+    <div class="overall-label">Overall Project Progress</div>
+    <div class="progress-track">
+      <div class="progress-fill" style="width: 65%;"></div>
+    </div>
+    <div class="progress-sub">3 stage selesai · Stage 4 on-going · Stage 5 belum mulai</div>
+  </div>
+  <div class="stat-pills">
+    <div class="stat-pill" style="background:#D8F3DC;">
+      <div class="stat-dot" style="background:#2D6A4F;"></div>
+      <span style="color:#2D6A4F;">Done: 14</span>
+    </div>
+    <div class="stat-pill" style="background:#E6F1FB;">
+      <div class="stat-dot" style="background:#378ADD;"></div>
+      <span style="color:#0C447C;">On-going: 1</span>
+    </div>
+    <div class="stat-pill" style="background:#FFF3CD;">
+      <div class="stat-dot" style="background:#BA7517;"></div>
+      <span style="color:#BA7517;">Next: 6</span>
+    </div>
+    <div class="stat-pill" style="background:#F3F4F6;">
+      <div class="stat-dot" style="background:#6B7280;"></div>
+      <span style="color:#6B7280;">Later: 4</span>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- NEXT ACTIONS -->
+  <div class="next-section">
+    <h3>🎯 Next Actions — Yang Perlu Dikerjain Sekarang</h3>
+    <div class="next-list">
+      <div class="next-item">
+        <div class="next-num">1</div>
+        <div class="next-text">Content strategy — pillar konten, format, frekuensi posting Instagram</div>
+        <div class="next-tag">Stage 4</div>
+      </div>
+      <div class="next-item">
+        <div class="next-num">2</div>
+        <div class="next-text">Caption template — format konsisten untuk setiap jenis konten</div>
+        <div class="next-tag">Stage 4</div>
+      </div>
+      <div class="next-item">
+        <div class="next-num">3</div>
+        <div class="next-text">Setup Lynk.id + Gumroad — storefront, payment, product listing</div>
+        <div class="next-tag">Stage 4</div>
+      </div>
+      <div class="next-item">
+        <div class="next-num">4</div>
+        <div class="next-text">Highlight cover Instagram — nama kategori & desain visual</div>
+        <div class="next-tag">Stage 4</div>
+      </div>
+      <div class="next-item">
+        <div class="next-num">5</div>
+        <div class="next-text">Pre-launch social proof — kirim e-book ke 15-20 target market, kumpul testimoni</div>
+        <div class="next-tag">Stage 4</div>
+      </div>
+      <div class="next-item">
+        <div class="next-num">6</div>
+        <div class="next-text">Konten 30 hari pertama — siapkan sebelum launch, minimal 15 post ready</div>
+        <div class="next-tag">Stage 4</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TEAM -->
+  <div class="team-section">
+    <h3>👥 Tim ThinkParenting</h3>
+    <div class="team-grid">
+      <div class="team-member">
+        <div class="team-avatar" style="background:#D85A30;">IN</div>
+        <div>
+          <div class="team-name">Intan</div>
+          <div class="team-role">Founder · Strategy · Ads</div>
+        </div>
+      </div>
+      <div class="team-member">
+        <div class="team-avatar" style="background:#378ADD;">TM</div>
+        <div>
+          <div class="team-name">Team</div>
+          <div class="team-role">Content · Design · Ops</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STAGE 1 -->
+  <div class="stage-card">
+    <div class="stage-header" onclick="toggle('s1')">
+      <div class="stage-num" style="background:#D8F3DC;color:#2D6A4F;">1</div>
+      <div class="stage-info">
+        <div class="stage-title">Research & Analisis</div>
+        <div class="stage-sub">Riset pasar, kompetitor, SWOT, USP, angle ads</div>
+      </div>
+      <div class="stage-right">
+        <div class="stage-progress-mini">5/5 selesai</div>
+        <div class="stage-status-badge" style="background:#D8F3DC;color:#2D6A4F;">✓ Selesai</div>
+        <div class="chevron" id="s1-chev">▼</div>
+      </div>
+    </div>
+    <div class="stage-body" id="s1">
+      <table class="task-table">
+        <thead>
+          <tr>
+            <th style="width:40px;"></th>
+            <th>Task</th>
+            <th>Status</th>
+            <th>Assignee</th>
+            <th>Prioritas</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="task-row">
+            <td class="task-icon">✅</td>
+            <td><div class="task-name">Riset 9 kompetitor Etsy</div><div class="task-desc">E-book + spreadsheet parenting · Analisis harga, rating, sales</div></td>
+            <td><span class="status status-done">Done</span></td>
+            <td><span class="task-assignee">Intan</span></td>
+            <td><span class="priority p-high"></span>High</td>
+          </tr>
+          <tr class="task-row">
+            <td class="task-icon">✅</td>
+            <td><div class="task-name">Analisis SWOT detail</div><div class="task-desc">20 poin S/W/O/T berdasarkan data kompetitor</div></td>
+            <td><span class="status status-done">Done</span></td>
+            <td><span class="task-assignee">Intan</span></td>
+            <td><span class="priority p-high"></span>High</td>
+          </tr>
+          <tr class="task-row">
+            <td class="task-icon">✅</td>
+            <td><div class="task-name">Perbandingan harga & positioning map</div><div class="task-desc">Sweet spot harga Rp 79k-99k terpetakan</div></td>
+            <td><span class="status status-done">Done</span></td>
+            <td><span class="task-assignee">Intan</span></td>
+            <td><span class="priority p-high"></span>High</td>
+          </tr>
+          <tr class="task-row">
+            <td class="task-icon">✅</td>
+            <td><div class="task-name">20 Bisnis Insight dari data</div><div class="task-desc">Market landscape, competitive gap, buyer psychology, revenue model</div></td>
+            <td><span class="status status-done">Done</span></td>
+            <td><span class="task-assignee">Intan</span></td>
+            <td><span class="priority p-med"></span>Med</td>
+          </tr>
+          <tr class="task-row">
+            <td class="task-icon">✅</td>
+            <td><div class="task-name">USP & Angle Ads</div><div class="task-desc">Pain / Gain / Produk angle untuk Meta Ads</div></td>
+            <td><span class="status status-done">Done</span></td>
+            <td><span class="task-assignee">Intan</span></td>
+            <td><span class="priority p-high"></span>High</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- STAGE 2 -->
+  <div class="stage-card">
+    <div class="stage-header" onclick="toggle('s2')">
+      <div class="stage-num" style="background:#D8F3DC;color:#2D6A4F;">2</div>
+      <div class="stage-info">
+        <div class="stage-title">Produk Digital</div>
+        <div class="stage-sub">E-book Tips Parenting ala Moms Corner — 65 halaman</div>
+      </div>
+      <div class="stage-right">
+        <div class="stage-progress-mini">3/4 selesai</div>
+        <div class="stage-status-badge" style="background:#D8F3DC;color:#2D6A4F;">✓ Selesai</div>
+        <div class="chevron" id="s2-chev">▼</div>
+      </div>
+    </div>
+    <div class="stage-body" id="s2">
+      <table class="task-table">
+        <thead>
+          <tr>
+            <th style="width:40px;"></th>
+            <th>Task</th>
+            <th>Status</th>
+            <th>Assignee</th>
+            <th>Prioritas</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="task-row">
+            <td class="task-icon">✅</td>
+            <td><div class="task-name">Outline 10 bab — approved</div><div class="task-desc">Struktur 5 bagian: Diri sendiri → Koneksi → Fondasi → Tumbuh kembang → Tantangan</div></td>
+            <td><span class="status status-done">Done</span></td>
+            <td><span class="task-assignee">Intan</span></td>
+            <td><span class="priority p-high"></span>High</td>
+          </tr>
+          <tr class="task-row">
+            <td class="task-icon">✅</td>
+            <td><div class="task-name">Draft e-book v3 Final — 65 halaman</div><div class="task-desc">DOCX dengan author voice, scenario box, tip box, 10 prinsip penutup</div></td>
+            <td><span class="status status-done">Done</span></td>
+            <td><span class="task-assignee">Intan</span></td>
+            <td><span class="priority p-high"></span>High</td>
+          </tr>
+          <tr class="task-row">
+            <td class="task-icon">✅</td>
+            <td><div class="task-name">15 transkrip podcast diproses</div><div class="task-desc">Moms Corner ft. Dr. Dimple, Dr. Mesty, Roslina, Pritta, Istiqomah, dll.</div></td>
+            <td><span class="status status-done">Done</span></td>
+            <td><span class="task-assignee">Intan</span></td>
+            <td><span class="priority p-high"></span>High</td>
+          </tr>
+          <tr class="task-row">
+            <td class="task-icon">⏳</td>
+            <td><div class="task-name">Bonus digital — template + cheat sheet</div><div class="task-desc">3 template Canva IG story + cheat sheet Wake Window + cheat sheet Feeding Rules</div></td>
+            <td><span class="status status-next">Next</span></td>
+            <td><span class="task-assignee unassigned">Unassigned</span></td>
+            <td><span class="priority p-med"></span>Med</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- STAGE 3 -->
+  <div class="stage-card">
+    <div class="stage-header" onclick="toggle('s3')">
+      <div class="stage-num" style="background:#D8F3DC;color:#2D6A4F;">3</div>
+      <div class="stage-info">
+        <div class="stage-title">Brand Identity</div>
+        <div class="stage-sub">ThinkParenting — @thinkparenting.id</div>
+      </div>
+      <div class="stage-right">
+        <div class="stage-progress-mini">6/6 selesai</div>
+        <div class="stage-status-badge" style="background:#D8F3DC;color:#2D6A4F;">✓ Selesai</div>
+        <div class="chevron" id="s3-chev">▼</div>
+      </div>
+    </div>
+    <div class="stage-body" id="s3">
+      <table class="task-table">
+        <thead>
+          <tr>
+            <th style="width:40px;"></th>
+            <th>Task</th>
+            <th>Status</th>
+            <th>Assignee</th>
+            <th>Prioritas</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="task-row">
+            <td class="task-icon">✅</td>
+            <td><div class="task-name">Nama, Tujuan, Visi, Misi</div><div class="task-desc">ThinkParenting.id · Tagline: Parenting dimulai dari cara berpikir</div></td>
+            <td><span class="status status-done">Done</span></td>
+            <td><span class="task-assignee">Intan</span></td>
+            <td><span class="priority p-high"></span>High</td>
+          </tr>
+          <tr class="task-row">
+            <td class="task-icon">✅</td>
+            <td><div class="task-name">Brand Archetype & Kepribadian</div><div class="task-desc">The Sage 70% + The Caregiver 30% · 5 sifat utama</div></td>
+            <td><span class="status status-done">Done</span></td>
+            <td><span class="task-assignee">Intan</span></td>
+            <td><span class="priority p-high"></span>High</td>
+          </tr>
+          <tr class="task-row">
+            <td class="task-icon">✅</td>
+            <td><div class="task-name">Color Palette & Typography</div><div class="task-desc">Navy Tint + Coral · Clash Display + Plus Jakarta Sans</div></td>
+            <td><span class="status status-done">Done</span></td>
+            <td><span class="task-assignee">Intan</span></td>
+            <td><span class="priority p-high"></span>High</td>
+          </tr>
+          <tr class="task-row">
+            <td class="task-icon">✅</td>
+            <td><div class="task-name">Brand Character, Non Believer, Secret Word</div><div class="task-desc">Ara · 4 tipe non-believer · Secret word: TEMU</div></td>
+            <td><span class="status status-done">Done</span></td>
+            <td><span class="task-assignee">Intan</span></td>
+            <td><span class="priority p-med"></span>Med</td>
+          </tr>
+          <tr class="task-row">
+            <td class="task-icon">✅</td>
+            <td><div class="task-name">Brand Guidelines Document</div><div class="task-desc">18 halaman DOCX — semua elemen brand dalam satu dokumen proper</div></td>
+            <td><span class="status status-done">Done</span></td>
+            <td><span class="task-assignee">Intan</span></td>
+            <td><span class="priority p-high"></span>High</td>
+          </tr>
+          <tr class="task-row">
+            <td class="task-icon">✅</td>
+            <td><div class="task-name">Logo Final</div><div class="task-desc">Comma putih di atas coral · Pure iconic · Dibuat di Nanobanana</div></td>
+            <td><span class="status status-done">Done</span></td>
+            <td><span class="task-assignee">Intan</span></td>
+            <td><span class="priority p-high"></span>High</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- STAGE 4 -->
+  <div class="stage-card" style="border-color:#378ADD;border-width:2px;">
+    <div class="stage-header" onclick="toggle('s4')" style="background:#E6F1FB;">
+      <div class="stage-num" style="background:#378ADD;color:white;">4</div>
+      <div class="stage-info">
+        <div class="stage-title">Go-to-Market <span style="font-size:12px;color:#378ADD;font-weight:400;">← Kita di sini sekarang</span></div>
+        <div class="stage-sub">Instagram branding, distribusi produk, pre-launch</div>
+      </div>
+      <div class="stage-right">
+        <div class="stage-progress-mini">1/7 selesai</div>
+        <div class="stage-status-badge" style="background:#378ADD;color:white;">→ On-going</div>
+        <div class="chevron open" id="s4-chev">▼</div>
+      </div>
+    </div>
+    <div class="stage-body open" id="s4">
+      <table class="task-table">
+        <thead>
+          <tr>
+            <th style="width:40px;"></th>
+            <th>Task</th>
+            <th>Status</th>
+            <th>Assignee</th>
+            <th>Prioritas</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="task-row">
+            <td class="task-icon">✅</td>
+            <td><div class="task-name">Instagram username, display name & bio</div><div class="task-desc">@thinkparenting.id · Bio SEO-optimized · CTA gratis terpilih</div></td>
+            <td><span class="status status-done">Done</span></td>
+            <td><span class="task-assignee">Intan</span></td>
+            <td><span class="priority p-high"></span>High</td>
+          </tr>
+          <tr class="task-row">
+            <td class="task-icon">🔄</td>
+            <td><div class="task-name">Content strategy Instagram</div><div class="task-desc">Pillar konten, format per jenis post, frekuensi, content calendar</div></td>
+            <td><span class="status status-next">Next</span></td>
+            <td><span class="task-assignee unassigned">Unassigned</span></td>
+            <td><span class="priority p-high"></span>High</td>
+          </tr>
+          <tr class="task-row">
+            <td class="task-icon">🔄</td>
+            <td><div class="task-name">Caption template</div><div class="task-desc">Format konsisten per jenis konten — hook, body, CTA, hashtag</div></td>
+            <td><span class="status status-next">Next</span></td>
+            <td><span class="task-assignee unassigned">Unassigned</span></td>
+            <td><span class="priority p-high"></span>High</td>
+          </tr>
+          <tr class="task-row">
+            <td class="task-icon">🔄</td>
+            <td><div class="task-name">Highlight cover Instagram</div><div class="task-desc">Nama kategori highlight + desain visual sesuai brand identity</div></td>
+            <td><span class="status status-next">Next</span></td>
+            <td><span class="task-assignee unassigned">Unassigned</span></td>
+            <td><span class="priority p-med"></span>Med</td>
+          </tr>
+          <tr class="task-row">
+            <td class="task-icon">🔄</td>
+            <td><div class="task-name">Setup Lynk.id + Gumroad</div><div class="task-desc">Storefront aktif, payment ready, product listing live</div></td>
+            <td><span class="status status-next">Next</span></td>
+            <td><span class="task-assignee unassigned">Unassigned</span></td>
+            <td><span class="priority p-high"></span>High</td>
+          </tr>
+          <tr class="task-row">
+            <td class="task-icon">🔄</td>
+            <td><div class="task-name">Pre-launch social proof</div><div class="task-desc">Kirim e-book ke 15-20 ibu target market · Kumpul 10+ testimoni spesifik</div></td>
+            <td><span class="status status-next">Next</span></td>
+            <td><span class="task-assignee unassigned">Unassigned</span></td>
+            <td><span class="priority p-high"></span>High</td>
+          </tr>
+          <tr class="task-row">
+            <td class="task-icon">🔄</td>
+            <td><div class="task-name">Konten 30 hari pertama</div><div class="task-desc">Minimal 15 post ready sebelum launch · Mix edukasi, relatable, produk</div></td>
+            <td><span class="status status-next">Next</span></td>
+            <td><span class="task-assignee unassigned">Unassigned</span></td>
+            <td><span class="priority p-high"></span>High</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- STAGE 5 -->
+  <div class="stage-card">
+    <div class="stage-header" onclick="toggle('s5')">
+      <div class="stage-num" style="background:#F3F4F6;color:#6B7280;">5</div>
+      <div class="stage-info">
+        <div class="stage-title">Ads & Scale</div>
+        <div class="stage-sub">Meta Ads, affiliate, optimasi & revenue</div>
+      </div>
+      <div class="stage-right">
+        <div class="stage-progress-mini">0/4 selesai</div>
+        <div class="stage-status-badge" style="background:#F3F4F6;color:#6B7280;">Belum mulai</div>
+        <div class="chevron" id="s5-chev">▼</div>
+      </div>
+    </div>
+    <div class="stage-body" id="s5">
+      <table class="task-table">
+        <thead>
+          <tr>
+            <th style="width:40px;"></th>
+            <th>Task</th>
+            <th>Status</th>
+            <th>Assignee</th>
+            <th>Prioritas</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="task-row">
+            <td class="task-icon">○</td>
+            <td><div class="task-name">Creative ads — 3 angle</div><div class="task-desc">Pain / Gain / Produk · A/B test creative · Video + static</div></td>
+            <td><span class="status status-later">Later</span></td>
+            <td><span class="task-assignee unassigned">Unassigned</span></td>
+            <td><span class="priority p-high"></span>High</td>
+          </tr>
+          <tr class="task-row">
+            <td class="task-icon">○</td>
+            <td><div class="task-name">Meta Ads setup</div><div class="task-desc">Campaign, adset, targeting ibu 25-38 tahun Indonesia · Budget Rp 50k/hari</div></td>
+            <td><span class="status status-later">Later</span></td>
+            <td><span class="task-assignee">Intan</span></td>
+            <td><span class="priority p-high"></span>High</td>
+          </tr>
+          <tr class="task-row">
+            <td class="task-icon">○</td>
+            <td><div class="task-name">Affiliate program</div><div class="task-desc">Rekrut 20 micro-influencer parenting · Komisi 25% per penjualan</div></td>
+            <td><span class="status status-later">Later</span></td>
+            <td><span class="task-assignee unassigned">Unassigned</span></td>
+            <td><span class="priority p-med"></span>Med</td>
+          </tr>
+          <tr class="task-row">
+            <td class="task-icon">○</td>
+            <td><div class="task-name">Scale & optimasi</div><div class="task-desc">Analisis data penjualan · Scale creative terbaik · Expand ke bundle</div></td>
+            <td><span class="status status-later">Later</span></td>
+            <td><span class="task-assignee">Intan</span></td>
+            <td><span class="priority p-high"></span>High</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- end main -->
+
+<div class="footer">
+  <strong>ThinkParenting.id</strong> — Internal Project Tracker · Confidential ·
+  <em>Parenting dimulai dari cara berpikir.</em>
+</div>
+
+<script>
+  function toggle(id) {
+    const body = document.getElementById(id);
+    const chev = document.getElementById(id + '-chev');
+    body.classList.toggle('open');
+    chev.classList.toggle('open');
+  }
+
+  // Auto open stage 4 on load
+  document.addEventListener('DOMContentLoaded', () => {
+    // stage 4 already open by default via HTML classes
+  });
+</script>
+</body>
+</html>
